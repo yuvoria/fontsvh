@@ -2,6 +2,7 @@
 <html lang="vi" data-theme="light">
 <head>
   <meta charset="utf-8" />
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Yuvoria Fonts Việt Hoá</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,7 +32,7 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.65;
@@ -67,9 +68,10 @@
     h1 {
       margin: 0;
       font-family: 'Cormorant Garamond', Georgia, serif;
-      font-size: 2rem;
+      font-size: 2.05rem;
       font-weight: 600;
       letter-spacing: 0.01em;
+      color: var(--accent);
     }
     .subtitle {
       margin: 0.15rem 0 0;
@@ -117,6 +119,7 @@
       font-family: 'Cormorant Garamond', Georgia, serif;
       font-size: 1.55rem;
       font-weight: 600;
+      color: var(--accent);
     }
     .tag {
       background: var(--badge-bg);
@@ -130,6 +133,17 @@
       color: var(--muted);
       font-size: 0.85rem;
       margin: 0.3rem 0 0.8rem;
+    }
+    .preview-img {
+      width: 100%;
+      max-height: 290px;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin: 0.35rem 0 0.9rem;
+      background: var(--bg);
+      cursor: zoom-in;
+      display: block;
     }
     .notes {
       white-space: pre-wrap;
@@ -160,13 +174,32 @@
       color: var(--muted);
       padding: 2.25rem 0;
     }
+    /* Lightbox xem ảnh phóng to */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      z-index: 999;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 100%;
+      max-height: 92vh;
+      border-radius: 12px;
+      background: #FAF8F3;
+      object-fit: contain;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div class="brand">
-        <!-- Upload file logo của bà vào repo với tên logo.png -->
         <img src="./logo.png" alt="Yuvoria Fonts Việt Hoá" />
         <div>
           <h1>Yuvoria Fonts Việt Hoá</h1>
@@ -180,15 +213,19 @@
     <div id="list"><div class="status">Đang tải danh sách...</div></div>
   </div>
 
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <img id="lightboxImg" alt="Xem phóng to preview" />
+  </div>
+
   <script>
-    // ====== ĐỔI 2 DÒNG NÀY ======
-    const GITHUB_USER = 'ten-tai-khoan-cua-ba';
-    const GITHUB_REPO = 'ten-repo-cua-ba';
-    // ============================
+    const GITHUB_USER = 'yuvoria';
+    const GITHUB_REPO = 'fontsvh';
 
     const listEl = document.getElementById('list');
     const searchEl = document.getElementById('search');
     const themeToggle = document.getElementById('themeToggle');
+    const lightboxEl = document.getElementById('lightbox');
+    const lightboxImgEl = document.getElementById('lightboxImg');
     let allReleases = [];
 
     themeToggle.addEventListener('click', () => {
@@ -197,6 +234,16 @@
       html.setAttribute('data-theme', isDark ? 'light' : 'dark');
       themeToggle.textContent = isDark ? '🌙 Tối' : '☀️ Sáng';
     });
+
+    lightboxEl.addEventListener('click', () => {
+      lightboxEl.classList.remove('open');
+      lightboxImgEl.src = '';
+    });
+
+    function openLightbox(url) {
+      lightboxImgEl.src = url;
+      lightboxEl.classList.add('open');
+    }
 
     function formatSize(bytes) {
       if (!bytes) return '0 B';
@@ -208,16 +255,28 @@
       return new Date(iso).toLocaleDateString('vi-VN');
     }
 
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function render(items) {
       if (!items.length) {
         listEl.innerHTML = '<div class="status">Chưa có bản phù hợp với từ khoá.</div>';
         return;
       }
+
       listEl.innerHTML = items.map(r => {
-        const filesHtml = r.assets.length
-          ? r.assets.map(a => `
+        const imgAsset = r.assets.find(a => /\.(png|jpe?g|webp)$/i.test(a.name));
+        const downloadAssets = r.assets.filter(a => a !== imgAsset);
+
+        const filesHtml = downloadAssets.length
+          ? downloadAssets.map(a => `
               <a class="btn-download" href="${a.browser_download_url}" target="_blank" rel="noopener">
-                ⬇ ${a.name} (${formatSize(a.size)}) · ${a.download_count} lượt tải
+                ⬇ ${escapeHtml(a.name)} (${formatSize(a.size)}) · ${a.download_count} lượt tải
               </a>
             `).join('')
           : `<span class="meta">Chưa có file đính kèm</span>`;
@@ -225,11 +284,20 @@
         return `
           <article class="card">
             <div class="card-top">
-              <h2>${r.name || r.tag_name}</h2>
-              <span class="tag">${r.tag_name}</span>
+              <h2>${escapeHtml(r.name || r.tag_name)}</h2>
+              <span class="tag">${escapeHtml(r.tag_name)}</span>
             </div>
             <div class="meta">Cập nhật: ${formatDate(r.published_at)}</div>
-            ${r.body ? `<div class="notes">${r.body.replace(/</g, '&lt;')}</div>` : ''}
+            ${imgAsset ? `
+              <img
+                class="preview-img"
+                src="${imgAsset.browser_download_url}"
+                alt="Preview ${escapeHtml(r.name || r.tag_name)}"
+                loading="lazy"
+                onclick="openLightbox('${encodeURI(imgAsset.browser_download_url)}')"
+              />
+            ` : ''}
+            ${r.body ? `<div class="notes">${escapeHtml(r.body)}</div>` : ''}
             <div class="files">${filesHtml}</div>
           </article>
         `;
@@ -237,17 +305,18 @@
     }
 
     async function loadReleases() {
+      const url = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/releases`;
       try {
-        const res = await fetch(`https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/releases`);
-        if (!res.ok) throw new Error('Không tải được Releases (kiểm tra repo Public hoặc tên user/repo).');
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         allReleases = await res.json();
         if (!allReleases.length) {
-          listEl.innerHTML = '<div class="status">Chưa có Release nào. Tạo Release đầu tiên để hiện lên web!</div>';
+          listEl.innerHTML = '<div class="status">Chưa có Release nào được xuất bản. Hãy tạo Release đầu tiên trên GitHub!</div>';
           return;
         }
         render(allReleases);
       } catch (err) {
-        listEl.innerHTML = `<div class="status">Lỗi: ${err.message}</div>`;
+        listEl.innerHTML = `<div class="status">Chưa tải được Releases (${err.message}). Kiểm tra lại repo Public hoặc tạo Release đầu tiên.</div>`;
       }
     }
 
