@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" data-theme="light">
+<html lang="vi">
 <head>
   <meta charset="utf-8" />
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
@@ -17,17 +17,6 @@
       --muted: #676D4D;
       --accent: #464F10;
       --accent-hover: #333A0B;
-      --badge-bg: rgba(70, 79, 16, 0.1);
-    }
-    [data-theme="dark"] {
-      --bg: #16190C;
-      --surface: #202512;
-      --border: #363E1E;
-      --text: #FAF8F3;
-      --muted: #B6B99E;
-      --accent: #A5B257;
-      --accent-hover: #B8C666;
-      --badge-bg: rgba(165, 178, 87, 0.15);
     }
     * { box-sizing: border-box; }
     body {
@@ -36,7 +25,6 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.65;
-      transition: background 0.2s, color 0.2s;
     }
     .container {
       max-width: 880px;
@@ -98,17 +86,20 @@
       font-weight: 600;
       white-space: nowrap;
     }
-    [data-theme="dark"] .fb-btn { color: #16190C; }
     .fb-btn:hover { background: var(--accent-hover); }
-    .theme-btn {
+    .lang-btn {
       background: var(--surface);
-      color: var(--text);
+      color: var(--accent);
       border: 1px solid var(--border);
       padding: 0.55rem 0.9rem;
       border-radius: 8px;
       cursor: pointer;
       font-size: 0.88rem;
+      font-weight: 600;
       white-space: nowrap;
+    }
+    .lang-btn:hover {
+      border-color: var(--accent);
     }
     .search-box {
       width: 100%;
@@ -182,7 +173,6 @@
       font-size: 0.9rem;
       letter-spacing: 0.02em;
     }
-    [data-theme="dark"] .btn-download { color: #16190C; }
     .btn-download:hover { background: var(--accent-hover); }
     .status {
       text-align: center;
@@ -216,56 +206,99 @@
       <div class="brand">
         <img src="./logo.png" alt="Yuvoria Fonts Việt Hoá" />
         <div>
-          <h1>Yuvoria Fonts Việt Hoá</h1>
-          <p class="subtitle">Kho font &amp; bản Việt hoá chia sẻ cộng đồng</p>
+          <h1 id="siteTitle">Yuvoria Fonts Việt Hoá</h1>
+          <p class="subtitle" id="siteSubtitle">Kho font &amp; bản Việt hoá chia sẻ cộng đồng</p>
         </div>
       </div>
       <div class="header-actions">
-        <a class="fb-btn" href="https://www.facebook.com/yuvoriafontsvh/" target="_blank" rel="noopener">
+        <a class="fb-btn" id="fbBtn" href="https://www.facebook.com/yuvoriafontsvh/" target="_blank" rel="noopener">
           Fanpage Facebook
         </a>
-        <button class="theme-btn" id="themeToggle">🌙 Tối</button>
+        <button class="lang-btn" id="langToggle" type="button">EN</button>
       </div>
     </header>
 
     <input type="search" id="search" class="search-box" placeholder="Tìm tên font, bản Việt hoá hoặc phiên bản..." />
-    <div id="list"><div class="status">Đang tải danh sách...</div></div>
+    <div id="list"><div class="status" id="loadingText">Đang tải danh sách...</div></div>
   </div>
 
   <div class="lightbox" id="lightbox" aria-hidden="true">
-    <img id="lightboxImg" alt="Xem phóng to preview" />
+    <img id="lightboxImg" alt="Preview" />
   </div>
 
   <script>
     const GITHUB_USER = 'yuvoria';
     const GITHUB_REPO = 'fontsvh';
 
+    const I18N = {
+      vi: {
+        htmlLang: 'vi',
+        title: 'Yuvoria Fonts Việt Hoá',
+        subtitle: 'Kho font & bản Việt hoá chia sẻ cộng đồng',
+        fb: 'Fanpage Facebook',
+        toggle: 'EN',
+        search: 'Tìm tên font, bản Việt hoá hoặc phiên bản...',
+        loading: 'Đang tải danh sách...',
+        emptySearch: 'Chưa có bản phù hợp với từ khoá.',
+        emptyReleases: 'Chưa có Release nào được xuất bản. Hãy tạo Release đầu tiên trên GitHub!',
+        error: (msg) => `Chưa tải được Releases (${msg}). Kiểm tra lại repo Public hoặc tạo Release đầu tiên.`,
+        updated: 'Cập nhật:',
+        noFiles: 'Chưa có file đính kèm',
+        download: '⬇ TẢI XUỐNG/DOWNLOAD',
+        locale: 'vi-VN',
+      },
+      en: {
+        htmlLang: 'en',
+        title: 'Yuvoria Fonts Vietnamese',
+        subtitle: 'Community-shared fonts & Vietnamese adaptations',
+        fb: 'Facebook Fanpage',
+        toggle: 'VI',
+        search: 'Search font name, Vietnamese release, or version...',
+        loading: 'Loading list...',
+        emptySearch: 'No matching releases found.',
+        emptyReleases: 'No releases published yet. Create your first release on GitHub!',
+        error: (msg) => `Failed to load releases (${msg}). Check that the repo is Public or publish a release.`,
+        updated: 'Updated:',
+        noFiles: 'No attached files',
+        download: '⬇ DOWNLOAD',
+        locale: 'en-US',
+      }
+    };
+
+    let currentLang = 'vi';
+    let allReleases = [];
+    let loadErrorMsg = '';
+    let hasLoaded = false;
+
     const listEl = document.getElementById('list');
     const searchEl = document.getElementById('search');
-    const themeToggle = document.getElementById('themeToggle');
+    const langToggle = document.getElementById('langToggle');
     const lightboxEl = document.getElementById('lightbox');
     const lightboxImgEl = document.getElementById('lightboxImg');
-    let allReleases = [];
 
-    themeToggle.addEventListener('click', () => {
-      const html = document.documentElement;
-      const isDark = html.getAttribute('data-theme') === 'dark';
-      html.setAttribute('data-theme', isDark ? 'light' : 'dark');
-      themeToggle.textContent = isDark ? '🌙 Tối' : '☀️ Sáng';
-    });
+    function applyStaticTranslations() {
+      const t = I18N[currentLang];
+      document.documentElement.lang = t.htmlLang;
+      document.title = t.title;
+      document.getElementById('siteTitle').textContent = t.title;
+      document.getElementById('siteSubtitle').textContent = t.subtitle;
+      document.getElementById('fbBtn').textContent = t.fb;
+      langToggle.textContent = t.toggle;
+      searchEl.placeholder = t.search;
+    }
 
-    lightboxEl.addEventListener('click', () => {
-      lightboxEl.classList.remove('open');
-      lightboxImgEl.src = '';
-    });
-
-    function openLightbox(url) {
-      lightboxImgEl.src = url;
-      lightboxEl.classList.add('open');
+    function getFilteredReleases() {
+      const q = searchEl.value.trim().toLowerCase();
+      if (!q) return allReleases;
+      return allReleases.filter(r =>
+        (r.name || '').toLowerCase().includes(q) ||
+        (r.tag_name || '').toLowerCase().includes(q) ||
+        (r.body || '').toLowerCase().includes(q)
+      );
     }
 
     function formatDate(iso) {
-      return new Date(iso).toLocaleDateString('vi-VN');
+      return new Date(iso).toLocaleDateString(I18N[currentLang].locale);
     }
 
     function escapeHtml(str) {
@@ -276,9 +309,24 @@
         .replace(/"/g, '&quot;');
     }
 
-    function render(items) {
+    function renderList() {
+      const t = I18N[currentLang];
+      if (!hasLoaded) {
+        listEl.innerHTML = `<div class="status">${escapeHtml(t.loading)}</div>`;
+        return;
+      }
+      if (loadErrorMsg) {
+        listEl.innerHTML = `<div class="status">${escapeHtml(t.error(loadErrorMsg))}</div>`;
+        return;
+      }
+      if (!allReleases.length) {
+        listEl.innerHTML = `<div class="status">${escapeHtml(t.emptyReleases)}</div>`;
+        return;
+      }
+
+      const items = getFilteredReleases();
       if (!items.length) {
-        listEl.innerHTML = '<div class="status">Chưa có bản phù hợp với từ khoá.</div>';
+        listEl.innerHTML = `<div class="status">${escapeHtml(t.emptySearch)}</div>`;
         return;
       }
 
@@ -296,17 +344,17 @@
         const filesHtml = downloadAssets.length
           ? downloadAssets.map(a => `
               <a class="btn-download" href="${a.browser_download_url}" target="_blank" rel="noopener">
-                ⬇ TẢI XUỐNG/DOWNLOAD
+                ${escapeHtml(t.download)}
               </a>
             `).join('')
-          : `<span class="meta">Chưa có file đính kèm</span>`;
+          : `<span class="meta">${escapeHtml(t.noFiles)}</span>`;
 
         return `
           <article class="card">
             <div class="card-top">
               <h2>${escapeHtml(r.name || r.tag_name)}</h2>
             </div>
-            <div class="meta">Cập nhật: ${formatDate(r.published_at)}</div>
+            <div class="meta">${escapeHtml(t.updated)} ${formatDate(r.published_at)}</div>
             ${previewUrl ? `
               <img
                 class="preview-img"
@@ -323,31 +371,40 @@
       }).join('');
     }
 
+    langToggle.addEventListener('click', () => {
+      currentLang = currentLang === 'vi' ? 'en' : 'vi';
+      applyStaticTranslations();
+      renderList();
+    });
+
+    lightboxEl.addEventListener('click', () => {
+      lightboxEl.classList.remove('open');
+      lightboxImgEl.src = '';
+    });
+
+    function openLightbox(url) {
+      lightboxImgEl.src = url;
+      lightboxEl.classList.add('open');
+    }
+
     async function loadReleases() {
       const url = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/releases?_=${Date.now()}`;
       try {
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         allReleases = await res.json();
-        if (!allReleases.length) {
-          listEl.innerHTML = '<div class="status">Chưa có Release nào được xuất bản. Hãy tạo Release đầu tiên trên GitHub!</div>';
-          return;
-        }
-        render(allReleases);
+        loadErrorMsg = '';
       } catch (err) {
-        listEl.innerHTML = `<div class="status">Chưa tải được Releases (${err.message}). Kiểm tra lại repo Public hoặc tạo Release đầu tiên.</div>`;
+        loadErrorMsg = err.message;
+      } finally {
+        hasLoaded = true;
+        renderList();
       }
     }
 
-    searchEl.addEventListener('input', e => {
-      const q = e.target.value.trim().toLowerCase();
-      render(allReleases.filter(r =>
-        (r.name || '').toLowerCase().includes(q) ||
-        (r.tag_name || '').toLowerCase().includes(q) ||
-        (r.body || '').toLowerCase().includes(q)
-      ));
-    });
+    searchEl.addEventListener('input', renderList);
 
+    applyStaticTranslations();
     loadReleases();
   </script>
 </body>
