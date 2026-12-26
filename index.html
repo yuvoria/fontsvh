@@ -162,10 +162,11 @@
       background: var(--accent);
       color: #FAF8F3;
       text-decoration: none;
-      padding: 0.6rem 1rem;
+      padding: 0.62rem 1.15rem;
       border-radius: 8px;
       font-weight: 600;
-      font-size: 0.88rem;
+      font-size: 0.9rem;
+      letter-spacing: 0.02em;
     }
     [data-theme="dark"] .btn-download { color: #16190C; }
     .btn-download:hover { background: var(--accent-hover); }
@@ -174,7 +175,6 @@
       color: var(--muted);
       padding: 2.25rem 0;
     }
-    /* Lightbox xem ảnh phóng to */
     .lightbox {
       position: fixed;
       inset: 0;
@@ -245,12 +245,6 @@
       lightboxEl.classList.add('open');
     }
 
-    function formatSize(bytes) {
-      if (!bytes) return '0 B';
-      const mb = bytes / (1024 * 1024);
-      return mb >= 1 ? mb.toFixed(1) + ' MB' : (bytes / 1024).toFixed(0) + ' KB';
-    }
-
     function formatDate(iso) {
       return new Date(iso).toLocaleDateString('vi-VN');
     }
@@ -271,12 +265,19 @@
 
       listEl.innerHTML = items.map(r => {
         const imgAsset = r.assets.find(a => /\.(png|jpe?g|webp)$/i.test(a.name));
-        const downloadAssets = r.assets.filter(a => a !== imgAsset);
+        const bodyImgMatch = (r.body || '').match(/https?:\/\/github\.com\/user-attachments\/assets\/[^\s"')>]+/i);
+        const previewUrl = imgAsset ? imgAsset.browser_download_url : (bodyImgMatch ? bodyImgMatch[0] : '');
 
+        const cleanBody = (r.body || '')
+          .replace(/<img[^>]*>/gi, '')
+          .replace(/\[[^\]]+\]\(https?:\/\/github\.com\/user-attachments\/files\/[^\)]+\)/gi, '')
+          .trim();
+
+        const downloadAssets = r.assets.filter(a => a !== imgAsset);
         const filesHtml = downloadAssets.length
           ? downloadAssets.map(a => `
               <a class="btn-download" href="${a.browser_download_url}" target="_blank" rel="noopener">
-                ⬇ ${escapeHtml(a.name)} (${formatSize(a.size)}) · ${a.download_count} lượt tải
+                ⬇ TẢI XUỐNG/DOWNLOAD
               </a>
             `).join('')
           : `<span class="meta">Chưa có file đính kèm</span>`;
@@ -288,16 +289,16 @@
               <span class="tag">${escapeHtml(r.tag_name)}</span>
             </div>
             <div class="meta">Cập nhật: ${formatDate(r.published_at)}</div>
-            ${imgAsset ? `
+            ${previewUrl ? `
               <img
                 class="preview-img"
-                src="${imgAsset.browser_download_url}"
+                src="${previewUrl}"
                 alt="Preview ${escapeHtml(r.name || r.tag_name)}"
                 loading="lazy"
-                onclick="openLightbox('${encodeURI(imgAsset.browser_download_url)}')"
+                onclick="openLightbox('${encodeURI(previewUrl)}')"
               />
             ` : ''}
-            ${r.body ? `<div class="notes">${escapeHtml(r.body)}</div>` : ''}
+            ${cleanBody ? `<div class="notes">${escapeHtml(cleanBody)}</div>` : ''}
             <div class="files">${filesHtml}</div>
           </article>
         `;
@@ -305,7 +306,7 @@
     }
 
     async function loadReleases() {
-      const url = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/releases`;
+      const url = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/releases?_=${Date.now()}`;
       try {
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
