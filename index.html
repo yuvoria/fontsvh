@@ -47,6 +47,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       gap: 1rem;
       padding-bottom: 1.5rem;
       border-bottom: 1px solid var(--border);
@@ -78,6 +79,27 @@
       color: var(--muted);
       font-size: 0.92rem;
     }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+    .fb-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--accent);
+      color: #FAF8F3;
+      text-decoration: none;
+      padding: 0.55rem 0.95rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    [data-theme="dark"] .fb-btn { color: #16190C; }
+    .fb-btn:hover { background: var(--accent-hover); }
     .theme-btn {
       background: var(--surface);
       color: var(--text);
@@ -120,14 +142,6 @@
       font-size: 1.55rem;
       font-weight: 600;
       color: var(--accent);
-    }
-    .tag {
-      background: var(--badge-bg);
-      color: var(--accent);
-      padding: 0.22rem 0.65rem;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
     }
     .meta {
       color: var(--muted);
@@ -206,7 +220,12 @@
           <p class="subtitle">Kho font &amp; bản Việt hoá chia sẻ cộng đồng</p>
         </div>
       </div>
-      <button class="theme-btn" id="themeToggle">🌙 Tối</button>
+      <div class="header-actions">
+        <a class="fb-btn" href="https://www.facebook.com/yuvoriafontsvh/" target="_blank" rel="noopener">
+          Fanpage Facebook
+        </a>
+        <button class="theme-btn" id="themeToggle">🌙 Tối</button>
+      </div>
     </header>
 
     <input type="search" id="search" class="search-box" placeholder="Tìm tên font, bản Việt hoá hoặc phiên bản..." />
@@ -286,7 +305,6 @@
           <article class="card">
             <div class="card-top">
               <h2>${escapeHtml(r.name || r.tag_name)}</h2>
-              <span class="tag">${escapeHtml(r.tag_name)}</span>
             </div>
             <div class="meta">Cập nhật: ${formatDate(r.published_at)}</div>
             ${previewUrl ? `
